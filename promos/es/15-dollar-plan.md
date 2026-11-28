@@ -5,12 +5,8 @@ cta_url: https://www.nexitel.us/plans
 cta_text: Ver planes
 priority: 0
 ---
-Plan prepago de $15/mes — directo al grano.
+¿Necesitas un número nuevo de EE. UU.? Consíguelo con una eSIM prepago de Nexitel, sin contrato.
 
-✅ 5 GB de datos a alta velocidad
-✅ Llamadas y mensajes ilimitados
-✅ Cobertura nacional, sin contrato
-
-Cámbiate en 5 minutos. Conserva tu número.
+Compara los planes Nexitel Blue y Purple y elige el que mejor se adapte a ti. Las líneas nuevas reciben un número nuevo. No se pueden transferir números de otro operador.
 
 #Nexitel #PlanPrepago
