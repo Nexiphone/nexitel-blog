@@ -5,12 +5,8 @@ cta_url: https://www.nexitel.us/plans
 cta_text: 查看套餐
 priority: 0
 ---
-每月 $15 预付费套餐 —— 简单直接。
+需要新的美国手机号码？选择 Nexitel 预付费 eSIM，无需签约。
 
-✅ 5 GB 高速数据
-✅ 无限通话与短信
-✅ 全美覆盖，无合约
-
-5 分钟即可转网，保留原号码。
+比较 Nexitel Blue 和 Purple 套餐，选出适合你的方案。新开通的线路会分配新的美国号码，暂不支持携号转入。
 
 #Nexitel #预付费套餐

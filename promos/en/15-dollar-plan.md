@@ -5,12 +5,8 @@ cta_url: https://www.nexitel.us/plans
 cta_text: View plans
 priority: 0
 ---
-$15/month prepaid — the straightforward plan.
+Need a new U.S. number? Get one with a Nexitel prepaid eSIM, with no contract.
 
-✅ 5 GB high-speed data
-✅ Unlimited talk & text
-✅ Nationwide coverage, no contract
-
-Switch in 5 minutes. Keep your number.
+Compare Nexitel Blue and Purple plans to find the right fit. New lines get a new number; transferring an existing number is not available.
 
 #Nexitel #PrepaidPlan
