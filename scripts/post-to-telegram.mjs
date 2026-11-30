@@ -15,7 +15,10 @@ const repoRoot = path.resolve(__dirname, '..');
 const postsRoot = path.join(repoRoot, 'posts');
 const logPath = path.join(__dirname, 'posted-log.json');
 
-const LOCALES = ['en', 'zh', 'es'];
+// English only. nexitel.us retail targets customers in the United States, so
+// every social post goes out in English. The Chinese and Spanish channels are
+// left configured but unused - re-add the locale here to switch them back on.
+const LOCALES = ['en'];
 const BLOG_BASE_URL = (process.env.BLOG_BASE_URL || 'https://nexitel.com').replace(/\/$/, '');
 
 const CHAT_ID_ENV = {
