@@ -19,7 +19,10 @@ const logPath = path.join(__dirname, 'posted-log.json');
 // every social post goes out in English. The Chinese and Spanish channels are
 // left configured but unused - re-add the locale here to switch them back on.
 const LOCALES = ['en'];
-const BLOG_BASE_URL = (process.env.BLOG_BASE_URL || 'https://nexitel.com').replace(/\/$/, '');
+// Fallback is our own domain. It used to be nexitel.com, which belongs to a
+// different company - if the BLOG_BASE_URL variable were ever cleared, every
+// Telegram post would have linked customers to someone else's website.
+const BLOG_BASE_URL = (process.env.BLOG_BASE_URL || 'https://www.nexitel.us').replace(/\/$/, '');
 
 const CHAT_ID_ENV = {
   en: 'TELEGRAM_CHAT_ID_EN',
