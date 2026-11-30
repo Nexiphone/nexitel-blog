@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import { fetchPlanPrices, validatePost } from './lib/validate-post.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -165,6 +166,24 @@ async function main() {
 
   const promo = pickNext(active, log.history[locale]);
   const caption = buildCaption(promo);
+
+  // Promos bypassed the price gate that guards blog posts, which is how
+  // "$15/month — 5 GB high-speed data" posted daily for a plan with 1 GB.
+  // Same catalog, same check, before anything leaves.
+  try {
+    const prices = await fetchPlanPrices();
+    const check = validatePost({ title: promo.id, body: caption }, prices, { checkDataClaims: true });
+    if (!check.ok) {
+      console.error(`[promo] REFUSING to post "${promo.id}" — failed validation:`);
+      for (const problem of check.problems) console.error(`   - ${problem}`);
+      process.exitCode = 1;
+      return;
+    }
+  } catch (err) {
+    console.error(`[promo] cannot verify prices (${err.message}) — not posting.`);
+    process.exitCode = 1;
+    return;
+  }
 
   try {
     // Always use /feed. The /photos endpoint requires pages_read_engagement,

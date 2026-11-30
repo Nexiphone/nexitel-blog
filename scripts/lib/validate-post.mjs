@@ -12,6 +12,9 @@
  * catalog, and anything that fails is not published.
  */
 
+/** price -> the data allowances sold at that price ("1GB", "500MB", "none"). */
+export const DATA_BY_PRICE = new Map();
+
 /** Live plan catalog, read from the Product markup on /plans. */
 export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
   const res = await fetch(`${origin}/plans`, {
@@ -28,6 +31,16 @@ export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
   for (const entry of data.itemListElement ?? []) {
     const p = entry.item;
     if (p?.name && p?.offers?.price) out.set(p.name, Number(p.offers.price));
+    // Record the data allowance too, so "$15 ... 5 GB" can be checked against
+    // what a $15 plan actually includes. A promo claimed exactly that for a
+    // plan with 1 GB; 5 GB belongs to the $25 plan.
+    if (p?.name && p?.offers?.price) {
+      const m = /(\d+(?:\.\d+)?)\s*(GB|MB)\b/i.exec(p.description ?? "");
+      const price = Number(p.offers.price);
+      const set = DATA_BY_PRICE.get(price) ?? new Set();
+      set.add(m ? Number(m[1]) + m[2].toUpperCase() : "none");
+      DATA_BY_PRICE.set(price, set);
+    }
   }
   if (out.size === 0) throw new Error("plan catalog parsed but empty");
   return out;
@@ -66,12 +79,21 @@ const BANNED = [
   },
   {
     name: "roaming promise",
-    re: /\broaming in \d+\+? countries|\b\d+\+? countries? (of|with) roaming|nexitel[^.]{0,60}\b(includes?|with|offers?)\b[^.]{0,30}roaming|roaming day pass/i,
+    // The nexitel-...-roaming arm skips the match when a negation sits
+    // between them, so the correct disclaimer "Nexitel plans do not include
+    // international roaming" is not read as a promise of roaming. Without
+    // that lookahead this rule flagged 7 published posts for saying the
+    // true thing.
+    re: /\broaming in \d+\+? countries|\b\d+\+? countries? (of|with) roaming|nexitel(?![^.]{0,80}(?:\b(?:not|never|no|without)\b|n't))[^.]{0,60}\b(includes?|with|offers?)\b[^.]{0,30}roaming|roaming day pass/i,
     why: "no Nexitel plan includes international roaming",
   },
   {
     name: "auto-renew promise",
-    re: /\b(renews?|renewing) automatically\b|\bauto-?renew(s|al)? (is|are)? ?(on|enabled|available)|\bset up auto-?pay\b|\bautopay\b/i,
+    // A negation shortly before the phrase makes it a correct disclaimer,
+    // not a promise: "there is no auto-renew", "nothing renews
+    // automatically". Without the lookbehind this rule flagged 3
+    // published posts for stating the policy correctly.
+    re: /(?<!\b(?:no|not|never|nothing|without|don't|doesn't)\b[^.]{0,40})(\b(renews?|renewing) automatically\b|\bauto-?renew(s|al)? (is|are)? ?(on|enabled|available)|\bset up auto-?pay\b|\bautopay\b)/i,
     why: "plans never auto-renew; customers renew at /recharge",
   },
   {
@@ -151,8 +173,47 @@ function priceProblems(text, prices) {
   return problems;
 }
 
+/**
+ * "$15/month ... 5 GB" - a data figure quoted beside a price where no plan at
+ * that price offers it. The price rule cannot catch this: the text names no
+ * plan, so it has nothing to match against. Line-scoped, like the price checks.
+ */
+function dataClaimProblems(text) {
+  const problems = [];
+  if (DATA_BY_PRICE.size === 0) return problems;
+  // A promo puts the price on the first line and the allowance in a bullet
+  // below it, so a strictly line-scoped check never sees the two together -
+  // which is how "$15/month" + "5 GB high-speed data" went out daily. The
+  // window is the price line plus the next few lines: wide enough for a promo
+  // block, narrow enough not to pair a price with an unrelated figure further
+  // down an article.
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const price = /\$(\d+)/.exec(lines[i]);
+    if (!price) continue;
+    const window = lines.slice(i, i + 7).join("\n");
+    // Another price in the window means the second figure may belong to it.
+    if ((window.match(/\$\d+/g) ?? []).length > 1) continue;
+    const data = /(\d+(?:\.\d+)?)\s*(GB|MB)\b/i.exec(window);
+    if (!data) continue;
+    const claimed = Number(data[1]) + data[2].toUpperCase();
+    const allowed = DATA_BY_PRICE.get(Number(price[1]));
+    if (!allowed || allowed.has(claimed)) continue;
+    const real = [...allowed].filter((x) => x !== "none");
+    problems.push(
+      `claimed ${claimed} at $${price[1]}; plans at that price offer ` +
+        (real.length ? real.join(" or ") : "no data"),
+    );
+  }
+  return problems;
+}
+
 /** Returns { ok, problems }. Never throws on content - only on a missing catalog. */
-export function validatePost({ title = "", description = "", body = "" }, prices) {
+export function validatePost(
+  { title = "", description = "", body = "" },
+  prices,
+  { checkDataClaims = false } = {},
+) {
   const text = `${title}\n${description}\n${body}`;
   const problems = [];
 
@@ -161,6 +222,11 @@ export function validatePost({ title = "", description = "", body = "" }, prices
     if (hit) problems.push(`${rule.name}: "${hit[0].trim()}" - ${rule.why}`);
   }
   problems.push(...priceProblems(text, prices));
+  // Promos only. An article legitimately discusses data sizes next to
+  // prices ("how to choose between 500MB, 3GB and 10GB plans") without
+  // claiming any of them is ours; a promo quoting a figure beside a price
+  // is making a direct product claim.
+  if (checkDataClaims) problems.push(...dataClaimProblems(text));
 
   return { ok: problems.length === 0, problems };
 }
