@@ -16,8 +16,11 @@ const repoRoot = path.resolve(__dirname, '..');
 const postsRoot = path.join(repoRoot, 'posts');
 const logPath = path.join(__dirname, 'li-blog-log.json');
 
-const LOCALES = ['en', 'zh', 'es'];
-const NEXT_LOCALE = { en: 'zh', zh: 'es', es: 'en' };
+// English only. nexitel.us retail targets customers in the United States, so
+// every social post goes out in English. The Chinese and Spanish channels are
+// left configured but unused - re-add the locale here to switch them back on.
+const LOCALES = ['en'];
+const NEXT_LOCALE = { en: 'en' };
 const BLOG_BASE_URL = (process.env.BLOG_BASE_URL || 'https://nexitel-blog.vercel.app').replace(/\/$/, '');
 const LI_API_VERSION = '202506';
 

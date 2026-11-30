@@ -34,9 +34,10 @@ const IMAGES_DIR = join(ROOT, "public", "images", "blog");
  */
 const PHOTO_LEDGER = join(__dirname, "used-photo-ids.json");
 
-// English + Chinese only. Spanish was dropped for new posts: none of the dealer
-// markets speak it, and the existing Spanish posts stay published untouched.
-const LOCALES = ["en", "zh"];
+// English only. nexitel.us retail targets customers in the United States, so
+// new posts ship in one language. Existing Chinese and Spanish posts stay
+// published and served - nothing is deleted - they just stop being produced.
+const LOCALES = ["en"];
 
 function readLedger() {
   try {
