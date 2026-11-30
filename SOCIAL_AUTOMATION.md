@@ -45,7 +45,7 @@ In GitHub: **Settings → Secrets and variables → Actions → New repository s
 | `TELEGRAM_CHAT_ID_ZH` | `@nexitel_zh` |
 | `TELEGRAM_CHAT_ID_ES` | `@nexitel_es` |
 
-Optional: if your blog isn't served from `https://nexitel.com`, add a repository **variable** (not secret) named `BLOG_BASE_URL` under **Settings → Secrets and variables → Actions → Variables** with the correct base URL (no trailing slash).
+Optional: if your blog isn't served from `https://www.nexitel.us`, add a repository **variable** (not secret) named `BLOG_BASE_URL` under **Settings → Secrets and variables → Actions → Variables** with the correct base URL (no trailing slash).
 
 ### 5. Trigger a test run
 

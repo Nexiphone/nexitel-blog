@@ -33,7 +33,7 @@ You still need to **drop the image file** into `public/promos/{filename}` yourse
 id: 15-dollar-plan                        # required, kebab-case, must match across locales
 type: plan                                # required: plan | deal | launch | referral
 image: 15-dollar-plan.jpg                 # optional filename under public/promos/
-cta_url: https://nexitel.com/en/plans     # optional; posted as a standalone link under the body
+cta_url: https://www.nexitel.us/en/plans     # optional; posted as a standalone link under the body
 cta_text: View plans                      # optional label (reserved for future use)
 start_date: 2026-04-23                    # optional ISO date, default = always active
 end_date: 2026-12-31                      # optional ISO date; REQUIRED for type=deal
@@ -68,7 +68,7 @@ Use `type: deal` and **always** set `end_date`. The script stops showing the pro
 id: black-friday-2026
 type: deal
 image: bf-2026.jpg
-cta_url: https://nexitel.com/en/black-friday
+cta_url: https://www.nexitel.us/en/black-friday
 start_date: 2026-11-25
 end_date: 2026-12-02
 priority: 10

@@ -40,7 +40,7 @@ jobs:
           TELEGRAM_CHAT_ID_EN: ${{ secrets.TELEGRAM_CHAT_ID_EN }}
           TELEGRAM_CHAT_ID_ZH: ${{ secrets.TELEGRAM_CHAT_ID_ZH }}
           TELEGRAM_CHAT_ID_ES: ${{ secrets.TELEGRAM_CHAT_ID_ES }}
-          BLOG_BASE_URL: ${{ vars.BLOG_BASE_URL || 'https://nexitel.com' }}
+          BLOG_BASE_URL: ${{ vars.BLOG_BASE_URL || 'https://www.nexitel.us' }}
         run: npm run post:telegram
 
       - name: Commit updated posted-log
