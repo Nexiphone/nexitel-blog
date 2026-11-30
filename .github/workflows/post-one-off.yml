@@ -1,0 +1,51 @@
+name: Post one-off (owner approved)
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Folder under one-off/"
+        type: choice
+        options: [master-agent]
+      dry_run:
+        description: "Check accounts, images and text; post nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-one-off
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Post
+        env:
+          NAME: ${{ inputs.name }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID_EN: ${{ secrets.TELEGRAM_CHAT_ID_EN }}
+          TELEGRAM_CHAT_ID_ZH: ${{ secrets.TELEGRAM_CHAT_ID_ZH }}
+          TELEGRAM_CHAT_ID_ES: ${{ secrets.TELEGRAM_CHAT_ID_ES }}
+        run: node scripts/post-one-off.mjs "$NAME" $DRY
+      - name: Record what was posted
+        if: ${{ always() && !inputs.dry_run }}
+        run: |
+          git add one-off
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: record one-off post"
+            git push
+          fi
