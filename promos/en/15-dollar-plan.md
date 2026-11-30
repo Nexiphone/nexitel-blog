@@ -3,14 +3,15 @@ id: 15-dollar-plan
 type: plan
 cta_url: https://www.nexitel.us/plans
 cta_text: View plans
-priority: 0
+priority: 2
 ---
-$15/month prepaid — the straightforward plan.
+Nexitel BlueConnect — $15/month prepaid.
 
-✅ 5 GB high-speed data
 ✅ Unlimited talk & text
-✅ Nationwide coverage, no contract
+✅ International calling to 100+ countries
+✅ 1 GB data, nationwide 5G
+✅ No contract, no credit check
 
-Switch in 5 minutes. Keep your number.
+Keep your number. Activate in minutes.
 
 #Nexitel #PrepaidPlan
