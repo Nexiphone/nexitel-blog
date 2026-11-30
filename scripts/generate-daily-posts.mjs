@@ -255,7 +255,17 @@ Write helpful, informative posts that solve REAL problems these audiences face. 
 
 const TOPIC_GENERATION_PROMPT = `Generate 2 candidate SEO blog post topics for Nexitel, a US prepaid wireless carrier. Only ONE will be published — the second is a spare in case the first cannot be produced.
 
-This blog serves ONE audience: people and businesses who will activate a Nexitel line on nexitel.us.
+This blog serves ONE audience: people and businesses LOCATED IN THE UNITED STATES who will activate a Nexitel line on nexitel.us.
+
+COUNTRY TARGET - UNITED STATES. Write for a reader who is physically in the US
+and can buy today. Use US spelling, US dollars, US carriers and US context
+(area codes, state coverage, US retail, US billing). Do not write for a reader
+abroad deciding whether to move, visit, or buy a US line from another country.
+
+That includes immigrant and diaspora communities living in the US - a family
+in New Jersey calling India is a US customer and a core one. International
+CALLING is on-topic; international RESIDENCE is not. The test: could this
+reader order a SIM to a US address this week?
 
 Dealer and distributor recruitment is NOT this blog's job - that content lives on the NexiVolt blog. Do not write about becoming a reseller, distributor or master agent, buying SIMs wholesale, reseller economics, or building a SIM resale business. Those topics compete with NexiVolt for the same searches and must not appear here.
 
