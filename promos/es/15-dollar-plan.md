@@ -7,7 +7,7 @@ priority: 0
 ---
 Plan prepago de $15/mes — directo al grano.
 
-✅ 5 GB de datos a alta velocidad
+✅ 1 GB de datos
 ✅ Llamadas y mensajes ilimitados
 ✅ Cobertura nacional, sin contrato
 
