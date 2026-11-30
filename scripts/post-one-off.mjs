@@ -116,6 +116,9 @@ const targets = {
 if (dry) {
   const show = async (label, fn) => { try { console.log(`${label}: ${await fn()}`); } catch (e) { console.log(`${label}: NOT READY (${e.message})`); process.exitCode = 1; } };
   await show("facebook page", async () => (await get(META_PAGE_ID, "name", pageToken)).name);
+  const { FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN } = process.env;
+  if (FB_PAGE_ID) await show("promo-job facebook page", async () =>
+    `${(await get(FB_PAGE_ID, "name", FB_PAGE_ACCESS_TOKEN)).name} (${FB_PAGE_ID === META_PAGE_ID ? "same page" : "DIFFERENT page"})`);
   await show("instagram", async () => "@" + (await get(META_IG_USER_ID, "username", pageToken)).username);
   for (const l of ["en", "zh", "es"]) await show(`telegram ${l}`, async () => {
     const c = (await call(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getChat?chat_id=${encodeURIComponent(process.env[`TELEGRAM_CHAT_ID_${l.toUpperCase()}`])}`)).result;
