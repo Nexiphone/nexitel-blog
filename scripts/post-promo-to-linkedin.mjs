@@ -16,14 +16,17 @@ const repoRoot = path.resolve(__dirname, '..');
 const promosRoot = path.join(repoRoot, 'promos');
 const logPath = path.join(__dirname, 'li-promo-log.json');
 
-const LOCALES = ['en', 'zh', 'es'];
-const NEXT_LOCALE = { en: 'zh', zh: 'es', es: 'en' };
+// Promos are English-only: the owner asked for English copy after the
+// three-language rotation produced zh/es posts for a US-targeted campaign.
+// promos/zh and promos/es stay on disk as history but are never posted.
+const LOCALES = ['en'];
+const NEXT_LOCALE = { en: 'en' };
 const EPOCH = '1970-01-01T00:00:00.000Z';
 const LI_API_VERSION = '202506';
 
 function readLog() {
   if (!fs.existsSync(logPath)) {
-    return { next_locale: 'en', history: { en: {}, zh: {}, es: {} } };
+    return { next_locale: 'en', history: { en: {} } };
   }
   const raw = JSON.parse(fs.readFileSync(logPath, 'utf8'));
   if (!LOCALES.includes(raw.next_locale)) raw.next_locale = 'en';

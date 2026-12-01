@@ -18,7 +18,10 @@ const promosRoot = path.join(repoRoot, 'promos');
 const imagesRoot = path.join(repoRoot, 'public', 'promos');
 const logPath = path.join(__dirname, 'promo-log.json');
 
-const LOCALES = ['en', 'zh', 'es'];
+// Promos are English-only: the owner asked for English copy after the
+// three-language rotation produced zh/es posts for a US-targeted campaign.
+// promos/zh and promos/es stay on disk as history but are never posted.
+const LOCALES = ['en'];
 const EPOCH = '1970-01-01T00:00:00.000Z';
 
 const CHAT_ID_ENV = {
