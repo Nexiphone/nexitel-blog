@@ -15,6 +15,6 @@ Nexitel BlueTalk Global — $12/month prepaid.
 ✅ No contract, no credit check
 
 Call family. Text friends. Stay connected to home.
-Activate in minutes and keep your number.
+Activate in minutes with a new US number.
 
 #Nexitel #BlueTalkGlobal #PrepaidPlan

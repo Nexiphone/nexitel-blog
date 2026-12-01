@@ -12,6 +12,6 @@ Nexitel BlueConnect — $15/month prepaid.
 ✅ 1 GB data, nationwide 5G
 ✅ No contract, no credit check
 
-Keep your number. Activate in minutes.
+Get a new US number. Activate in minutes.
 
 #Nexitel #PrepaidPlan

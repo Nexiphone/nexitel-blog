@@ -11,6 +11,6 @@ Unlimited talk and text for $10/month.
 ✅ Nationwide 5G coverage
 ✅ No contract, no credit check
 
-Our cheapest unlimited line. Keep your number, activate in minutes.
+Our cheapest unlimited line. Get a new US number and activate in minutes.
 
 #Nexitel #PrepaidPlan

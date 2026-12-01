@@ -14,6 +14,6 @@ A phone line for $5/month.
 Built for a second line, a backup phone, or a kid's first phone.
 Data isn't included on this one — step up if you need it.
 
-Activate in minutes and keep your number.
+Activate in minutes with a new US number.
 
 #Nexitel #PrepaidPlan

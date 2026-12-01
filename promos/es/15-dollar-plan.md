@@ -11,6 +11,6 @@ Plan prepago de $15/mes — directo al grano.
 ✅ Llamadas y mensajes ilimitados
 ✅ Cobertura nacional, sin contrato
 
-Cámbiate en 5 minutos. Conserva tu número.
+Actívalo en minutos con un número nuevo de EE. UU.
 
 #Nexitel #PlanPrepago
