@@ -78,6 +78,14 @@ const BANNED = [
     why: "Nexitel does not port numbers in; every line gets a new number",
   },
   {
+    name: "keep-your-number slogan",
+    // All six promos ended on "Keep your number", which the rule above could
+    // not see because it names no destination (2026-11-30). "To keep your
+    // number, recharge" and "keep your number active" are true and must pass.
+    re: /(?<!\bto\s)(?<!\bhow to\s)\bkeep(ing)? your\s+(own\s+|old\s+|existing\s+|current\s+|phone\s+)*number\b(?=\s*(?:[.,!;]|$|\r?\n|when you switch))|\b(?:conserva|mant[eé]n) tu (?:propio |mismo )?número(?=\s*(?:[.,!;]|$|\r?\n))|保留原(?:有)?号码|转网[^。\n]{0,8}保留/i,
+    why: "Nexitel does not port numbers in; say 'a new US number'",
+  },
+  {
     name: "roaming promise",
     // The nexitel-...-roaming arm skips the match when a negation sits
     // between them, so the correct disclaimer "Nexitel plans do not include

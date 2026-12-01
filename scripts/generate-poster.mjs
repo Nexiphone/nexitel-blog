@@ -58,7 +58,7 @@ const PILLARS = [
   "how an eSIM works and how to set one up in minutes",
   "how to activate a new prepaid plan, step by step",
   // switching / number
-  "how to keep your phone number when switching carriers",
+  "getting a second US number without giving up the one you have (dual SIM)",
   "what 'no contract' really means and the freedom it gives you",
   "switching carriers with no credit check, explained",
   // travel
@@ -104,7 +104,7 @@ async function loadHistory() {
 const MOCK_CONTENT = {
   category: "eSIM 101",
   headline: "Set Up an eSIM in 5 Minutes",
-  tip: "No store, no waiting for a SIM in the mail. Scan a QR code and your new line is live on the same phone in minutes — keep your old number too.",
+  tip: "No store, no waiting for a SIM in the mail. Scan a QR code and your new line is live on the same phone in minutes.",
   imageQuery: "person setting up phone esim",
   caption: "Switching lines used to mean a trip to the store. With eSIM, it's a QR scan and you're done.",
   hashtags: ["#Nexitel", "#eSIM", "#PrepaidWireless", "#5G", "#USA"],
@@ -125,9 +125,11 @@ async function writeContent(history) {
   const system =
     "You write punchy, helpful social media graphics for Nexitel (nexitel.us) — an " +
     "affordable prepaid wireless / SIM service in the USA with no contracts: cheap " +
-    "unlimited talk & text, nationwide 5G on major networks, eSIM and physical SIM, easy " +
-    "number transfer, and plans for families, travelers, immigrants, students, seniors and " +
-    "everyday users. Tone is clear, upbeat, practical and genuinely useful. IMPORTANT: do " +
+    "unlimited talk & text, nationwide 5G on major networks, eSIM and physical SIM, " +
+    "and plans for families, travelers, immigrants, students, seniors and " +
+    "everyday users. Every line gets a NEW US number: Nexitel does not transfer (port in) " +
+    "existing numbers, so NEVER write 'keep your number', 'bring your number' or mention number " +
+    "transfer or porting. Tone is clear, upbeat, practical and genuinely useful. IMPORTANT: do " +
     "NOT make every post about saving money — only occasionally lead with price. Most posts " +
     "should be genuinely useful tips about coverage, eSIM, setup, travel, a specific audience, " +
     "a use-case, or staying connected. You ALWAYS respond with a single valid JSON object and " +
