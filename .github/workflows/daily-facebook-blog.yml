@@ -1,17 +1,15 @@
 name: Daily Facebook blog post
 
 on:
-  # DISABLED 2026-08-16: same cause as the Telegram blog cron — it links to
-  # ${BLOG_BASE_URL}, where 190 of the 224 posts 404. Picks the OLDEST unposted
-  # post, so 183 of its 205 remaining picks are dead links.
-  # Also disabled server-side via `gh workflow disable "Daily Facebook blog post"`.
-  # To re-enable: uncomment the schedule below AND run
-  #   gh workflow enable "Daily Facebook blog post"
+  # RE-ENABLED 2026-12-01, same reasoning as the Telegram blog cron: the blog is
+  # down to 26 posts that all resolve, and post-blog-to-facebook.mjs now runs
+  # pickLive(), which HTTP-checks each candidate and refuses to post rather than
+  # share a dead link.
   #
   # 13:32 UTC ~ 9:32 AM Eastern. 15 min after the Telegram blog cron so the
   # two platforms don't post at the exact same minute.
-  # schedule:
-  #   - cron: '32 13 * * *'
+  schedule:
+    - cron: '32 13 * * *'
   workflow_dispatch:
 
 permissions:
@@ -37,7 +35,7 @@ jobs:
         env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
-          BLOG_BASE_URL: ${{ vars.BLOG_BASE_URL || 'https://nexitel-blog.vercel.app' }}
+          BLOG_BASE_URL: ${{ vars.BLOG_BASE_URL || 'https://www.nexitel.us' }}
         run: npm run post:fb-blog
 
       - name: Commit updated fb-blog-log
