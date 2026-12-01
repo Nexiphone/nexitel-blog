@@ -214,6 +214,35 @@ async function recentTitles() {
 }
 const recent = await recentTitles();
 
+/**
+ * Hand-picked topics, taken before the model is asked to invent one.
+ *
+ * content/topic-queue.json is an array of objects shaped like the model's own
+ * output: { slug, title, description, category, photoQuery, cluster }. The
+ * first entry is used and removed, so a campaign topic can be queued and will
+ * go out on the next run rather than waiting for the model to happen upon it.
+ */
+const TOPIC_QUEUE = join(ROOT, "content", "topic-queue.json");
+
+function takeQueuedTopic() {
+  if (!existsSync(TOPIC_QUEUE)) return null;
+  try {
+    const queue = JSON.parse(readFileSync(TOPIC_QUEUE, "utf8"));
+    if (!Array.isArray(queue) || queue.length === 0) return null;
+    const [next, ...rest] = queue;
+    if (!next?.slug || !next?.title) {
+      console.warn("topic-queue: first entry has no slug/title - ignoring it.");
+      return null;
+    }
+    writeFileSync(TOPIC_QUEUE, JSON.stringify(rest, null, 2) + "\n");
+    console.log(`topic-queue: using "${next.slug}" (${rest.length} left).`);
+    return next;
+  } catch (err) {
+    console.warn(`topic-queue: unreadable (${err.message}) - ignoring it.`);
+    return null;
+  }
+}
+
 const SYSTEM_PROMPT = `You are an SEO content writer for Nexitel, a US prepaid wireless carrier targeting specific international audiences.
 
 Nexitel offers:
@@ -422,7 +451,8 @@ async function main() {
     return;
   }
 
-  const topics = await generateTopics();
+  const queued = takeQueuedTopic();
+  const topics = queued ? [queued] : await generateTopics();
   console.log("Generated topics:", topics.map((t) => t.slug));
 
   // ONE post per run. The model returns two candidates so that a topic whose
