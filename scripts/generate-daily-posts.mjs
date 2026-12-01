@@ -354,14 +354,40 @@ Return ONLY a JSON array (no markdown, no commentary):
 
 The 2 candidates must come from DIFFERENT clusters.`;
 
+/**
+ * Pull the answer text out of a response.
+ *
+ * Claude Sonnet 5.5 runs adaptive thinking by default, so content[0] is usually
+ * a thinking block (empty text, since display defaults to "omitted") and
+ * content[0].text would be undefined. Always select the text block by type.
+ */
+function answerText(message) {
+  if (message.stop_reason === "refusal") {
+    throw new Error(
+      `Model refused: ${message.stop_details?.category ?? "unknown"} - ${
+        message.stop_details?.explanation ?? "no explanation"
+      }`,
+    );
+  }
+  const block = message.content.find((b) => b.type === "text");
+  if (!block?.text) {
+    throw new Error(
+      `No text block in response (stop_reason=${message.stop_reason}, blocks=${message.content
+        .map((b) => b.type)
+        .join(",")})`,
+    );
+  }
+  return block.text.trim();
+}
+
 async function generateTopics() {
   const message = await client.messages.create({
-    model: "claude-sonnet-4-5",
-    max_tokens: 1024,
+    model: "claude-sonnet-5-5",
+    max_tokens: 8000,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: TOPIC_GENERATION_PROMPT }],
   });
-  const text = message.content[0].text.trim();
+  const text = answerText(message);
   // Extract JSON if wrapped in code blocks
   const jsonMatch = text.match(/\[[\s\S]*\]/);
   if (!jsonMatch) throw new Error(`Could not parse topics JSON: ${text}`);
@@ -428,12 +454,12 @@ Then the body: ~80-110 lines of markdown, starting with H2. Use H2/H3, bullets, 
 Output ONLY the file content, nothing else.`;
 
   const message = await client.messages.create({
-    model: "claude-sonnet-4-5",
-    max_tokens: 4096,
+    model: "claude-sonnet-5-5",
+    max_tokens: 16000,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: prompt }],
   });
-  return message.content[0].text.trim();
+  return answerText(message);
 }
 
 async function main() {
