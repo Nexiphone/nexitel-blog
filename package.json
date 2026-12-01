@@ -16,7 +16,8 @@
     "social:post": "node scripts/generate-social-post.mjs",
     "poster:generate": "node scripts/generate-poster.mjs",
     "founder:post": "node scripts/generate-founder-post.mjs",
-    "db:resync": "node scripts/resync-blog-db.mjs"
+    "db:resync": "node scripts/resync-blog-db.mjs",
+    "post:ig-promo": "node scripts/post-promo-to-instagram.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",

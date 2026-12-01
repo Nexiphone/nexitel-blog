@@ -1,0 +1,61 @@
+name: Daily Instagram promo post
+
+on:
+  # 22:02 UTC ~ 5:02 PM Eastern. 15 min after the LinkedIn promo cron, keeping
+  # the same spacing as the other three so no two platforms post in the same
+  # minute. Note the Instagram account also receives the generated poster from
+  # "Daily poster (FB + IG)" at 17:15 UTC — two Instagram posts a day in total.
+  schedule:
+    - cron: '2 22 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate the pick, caption and account; post nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-instagram-promo
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Send Instagram promo post
+        env:
+          # The META_* pair, not FB_PAGE_* — these are the credentials that post
+          # to Instagram. IMGBB_API_KEY is required: Instagram fetches the image
+          # from a public URL rather than accepting an upload.
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm run post:ig-promo -- --dry-run
+          else
+            npm run post:ig-promo
+          fi
+
+      - name: Commit updated ig-promo-log
+        run: |
+          if ! git diff --quiet -- scripts/ig-promo-log.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add scripts/ig-promo-log.json
+            git commit -m "chore: record ig promo post for $(date -u +%Y-%m-%d)"
+            git push
+          else
+            echo "ig-promo-log.json unchanged; nothing to commit."
+          fi
