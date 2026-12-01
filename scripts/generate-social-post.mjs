@@ -111,7 +111,7 @@ async function writeCaption(post) {
     "You write short, helpful social media captions for Nexitel (nexitel.us) — an " +
     "affordable prepaid wireless / SIM service in the USA with no contracts: cheap " +
     "unlimited talk & text, nationwide 5G coverage on major networks, eSIM and physical " +
-    "SIM, number transfer, and plans for families, travelers, immigrants and budget users. " +
+    "SIM, a new US number with every line (never mention keeping or transferring a number), and plans for families, travelers, immigrants and budget users. " +
     "Captions are clear, friendly, money-saving in tone, emoji-light, and never spammy. " +
     "You ALWAYS respond with a single valid JSON object and nothing else.";
 
