@@ -49,11 +49,15 @@ jobs:
           fi
 
       - name: Commit updated ig-promo-log
+        # `git diff` ignores untracked files, so while this log was new to the
+        # repo the step reported "nothing to commit" after every successful
+        # post and the rotation history never persisted. Stage first, then
+        # diff the index, which sees a new file too.
         run: |
-          if ! git diff --quiet -- scripts/ig-promo-log.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add scripts/ig-promo-log.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/ig-promo-log.json
+          if ! git diff --cached --quiet -- scripts/ig-promo-log.json; then
             git commit -m "chore: record ig promo post for $(date -u +%Y-%m-%d)"
             git push
           else
