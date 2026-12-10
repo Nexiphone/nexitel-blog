@@ -95,15 +95,44 @@ function buildCaption(promo) {
   return parts.join('\n');
 }
 
-async function postPhoto(pageId, token, imagePath, caption) {
-  const buffer = fs.readFileSync(imagePath);
-  const form = new FormData();
-  form.append('caption', caption);
-  form.append('access_token', token);
-  form.append('source', new Blob([buffer]), path.basename(imagePath));
+/**
+ * Post the poster itself, the way generate-poster.mjs does successfully every
+ * day against this same Page.
+ *
+ * The earlier attempt here uploaded the file as multipart `source` and was
+ * abandoned as needing App Review. Passing a public `url` instead works with
+ * the META_ACCESS_TOKEN pair, which is why the daily generated poster has
+ * been appearing on the Page while promo posters have not. Two steps:
+ * exchange the token for the Page's own token, then hand Facebook a URL.
+ */
+async function resolvePageToken(token, pageId) {
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/${FB_GRAPH_VERSION}/${pageId}?fields=access_token&access_token=${encodeURIComponent(token)}`
+    );
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && !data.error && data.access_token) return data.access_token;
+  } catch {
+    /* fall through to the token we were given */
+  }
+  return token;
+}
+
+async function uploadToImgbb(buffer) {
+  const key = process.env.IMGBB_API_KEY;
+  if (!key) throw new Error('IMGBB_API_KEY is not set.');
+  const body = new URLSearchParams({ image: buffer.toString('base64') });
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${key}`, { method: 'POST', body });
+  const data = await res.json().catch(() => ({}));
+  const url = data?.data?.url || data?.data?.display_url;
+  if (!res.ok || !url) throw new Error(`imgbb upload failed: ${JSON.stringify(data).slice(0, 200)}`);
+  return url;
+}
+
+async function postPhotoByUrl(pageId, token, imageUrl, caption) {
   const res = await fetch(
     `https://graph.facebook.com/${FB_GRAPH_VERSION}/${pageId}/photos`,
-    { method: 'POST', body: form }
+    { method: 'POST', body: new URLSearchParams({ url: imageUrl, caption, access_token: token }) }
   );
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.error) {
@@ -111,7 +140,7 @@ async function postPhoto(pageId, token, imagePath, caption) {
       `FB /photos failed (${res.status}): ${body.error?.message || JSON.stringify(body)}`
     );
   }
-  return body;
+  return body.post_id || body.id;
 }
 
 async function postFeed(pageId, token, message, link) {
@@ -135,10 +164,18 @@ async function postFeed(pageId, token, message, link) {
 }
 
 async function main() {
+  const dryRun = process.argv.includes('--dry-run');
+
+  // Two credential pairs reach the same Page. FB_PAGE_* posts text to /feed.
+  // META_* is the pair generate-poster.mjs uses to post actual photos, so it
+  // is preferred whenever a poster and an imgbb key are both available.
   const pageId = process.env.FB_PAGE_ID;
   const token = process.env.FB_PAGE_ACCESS_TOKEN;
-  if (!pageId || !token) {
-    console.error('FB_PAGE_ID and FB_PAGE_ACCESS_TOKEN must be set.');
+  const metaPageId = process.env.META_PAGE_ID;
+  const metaToken = process.env.META_ACCESS_TOKEN;
+  const canPostPhoto = Boolean(metaPageId && metaToken && process.env.IMGBB_API_KEY);
+  if (!dryRun && !canPostPhoto && (!pageId || !token)) {
+    console.error('Set META_ACCESS_TOKEN + META_PAGE_ID + IMGBB_API_KEY (photo posts), or FB_PAGE_ID + FB_PAGE_ACCESS_TOKEN (text posts).');
     process.exit(1);
   }
 
@@ -188,16 +225,47 @@ async function main() {
     return;
   }
 
+  const imagePath = promo.image ? path.join(imagesRoot, promo.image) : null;
+  const hasPoster = Boolean(imagePath && fs.existsSync(imagePath));
+  if (promo.image && !hasPoster) {
+    console.warn(`[fb-promo] "${promo.id}" names image ${promo.image}, which is not in public/promos — posting text only.`);
+  }
+  const asPhoto = hasPoster && canPostPhoto;
+
+  if (dryRun) {
+    console.log(`[fb-promo] would post "${promo.id}" as ${asPhoto ? 'a photo (/photos)' : 'text + link (/feed)'}`);
+    if (hasPoster && !canPostPhoto) {
+      console.log('[fb-promo] poster present but META_ACCESS_TOKEN / META_PAGE_ID / IMGBB_API_KEY not all set, so it would go out text-only.');
+    }
+    if (asPhoto) {
+      const pageToken = await resolvePageToken(metaToken, metaPageId);
+      const res = await fetch(
+        `https://graph.facebook.com/${FB_GRAPH_VERSION}/${metaPageId}?fields=name&access_token=${encodeURIComponent(pageToken)}`
+      );
+      const data = await res.json().catch(() => ({}));
+      console.log(data.name ? `[fb-promo] page reachable: ${data.name}` : `[fb-promo] page check failed: ${data.error?.message || 'unknown'}`);
+    }
+    console.log('--- caption that would post ---');
+    console.log(caption);
+    console.log('-------------------------------');
+    console.log('--dry-run: validated and posted nothing.');
+    return;
+  }
+
   try {
-    // Always use /feed. The /photos endpoint requires pages_read_engagement,
-    // which needs App Review approval (weeks). /feed only needs
-    // pages_manage_posts and renders a clean preview if cta_url is set.
-    if (promo.image) {
-      console.log(`[fb-promo] posting "${promo.id}" via /feed (image upload disabled due to perms)`);
+    if (asPhoto) {
+      // Deliberately no fall back to /feed if this throws. A /photos call that
+      // fails after Facebook has created the post would otherwise publish the
+      // promo twice; the next daily run retries instead.
+      const pageToken = await resolvePageToken(metaToken, metaPageId);
+      const imageUrl = await uploadToImgbb(fs.readFileSync(imagePath));
+      console.log(`[fb-promo] poster uploaded: ${imageUrl}`);
+      const id = await postPhotoByUrl(metaPageId, pageToken, imageUrl, caption);
+      console.log(`[fb-promo] posted "${promo.id}" as a photo (${id})`);
     } else {
       console.log(`[fb-promo] posting "${promo.id}" via /feed`);
+      await postFeed(pageId, token, caption, promo.cta_url);
     }
-    await postFeed(pageId, token, caption, promo.cta_url);
     log.history[locale][promo.id] = now.toISOString();
     log.next_locale = NEXT_LOCALE[locale];
     writeLog(log);

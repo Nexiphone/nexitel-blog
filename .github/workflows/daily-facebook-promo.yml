@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '32 21 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate the pick, caption, path and page; post nothing'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,9 +33,20 @@ jobs:
 
       - name: Send Facebook promo post
         env:
+          # FB_PAGE_* posts text to /feed. META_* + IMGBB are what let the
+          # script post the poster itself to /photos - the same credentials
+          # the daily generated poster has been using on this Page all along.
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
-        run: npm run post:fb-promo
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm run post:fb-promo -- --dry-run
+          else
+            npm run post:fb-promo
+          fi
 
       - name: Commit updated fb-promo-log
         run: |
