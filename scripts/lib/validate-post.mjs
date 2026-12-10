@@ -128,6 +128,24 @@ const BANNED = [
  */
 function priceProblems(text, prices) {
   const problems = [];
+
+  // Every name a plan can be called, so a match can be tested for a more
+  // specific plan sitting at the same spot. Without this, the 3-month promos
+  // are unpostable: "BlueTalk Global" is a prefix of "BlueTalk Global 3-Month
+  // Promo", so the $12 base plan's rule claims the promo's $30 and reports it
+  // as wrong, even though the catalog holds both plans with both prices.
+  const everyLabel = [];
+  for (const [name] of prices) {
+    const short = name.replace(/^Nexitel (Blue|Purple)\s*/, "");
+    for (const label of new Set([name, short])) if (label) everyLabel.push(label);
+  }
+  const moreSpecificAt = (label, index) =>
+    everyLabel.some(
+      (other) =>
+        other.length > label.length &&
+        text.slice(index, index + other.length).toLowerCase() === other.toLowerCase(),
+    );
+
   for (const [name, price] of prices) {
     const short = name.replace(/^Nexitel (Blue|Purple)\s*/, "");
     for (const label of new Set([name, short])) {
@@ -139,6 +157,8 @@ function priceProblems(text, prices) {
       let m;
       while ((m = re.exec(text))) {
         const claimed = Number(m[1]);
+        // The text names a longer plan here; that plan's own rule checks it.
+        if (moreSpecificAt(label, m.index)) continue;
         if (claimed !== price) {
           problems.push(
             `priced "${label}" at $${claimed}; the catalog says $${price}`,
