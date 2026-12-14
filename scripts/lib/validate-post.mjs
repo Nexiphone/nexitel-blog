@@ -15,6 +15,9 @@
 /** price -> the data allowances sold at that price ("1GB", "500MB", "none"). */
 export const DATA_BY_PRICE = new Map();
 
+/** plan name -> the data allowance that plan includes ("1GB", "500MB", "none"). */
+export const DATA_BY_NAME = new Map();
+
 /** Live plan catalog, read from the Product markup on /plans. */
 export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
   const res = await fetch(`${origin}/plans`, {
@@ -37,9 +40,13 @@ export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
     if (p?.name && p?.offers?.price) {
       const m = /(\d+(?:\.\d+)?)\s*(GB|MB)\b/i.exec(p.description ?? "");
       const price = Number(p.offers.price);
+      const allowance = m ? Number(m[1]) + m[2].toUpperCase() : "none";
       const set = DATA_BY_PRICE.get(price) ?? new Set();
-      set.add(m ? Number(m[1]) + m[2].toUpperCase() : "none");
+      set.add(allowance);
       DATA_BY_PRICE.set(price, set);
+      // Keyed by name as well, so an allowance claimed beside a plan name can
+      // be checked in a post that quotes no price at all.
+      DATA_BY_NAME.set(p.name, allowance);
     }
   }
   if (out.size === 0) throw new Error("plan catalog parsed but empty");
@@ -126,30 +133,37 @@ const BANNED = [
  * plan's real price. Generic editorial figures ("plans under $20") are left
  * alone - only claims attached to a named product are checked.
  */
-function priceProblems(text, prices) {
-  const problems = [];
+/** Every name a plan can be called: its catalog name and its short form. */
+function labelsOf(name) {
+  const short = name.replace(/^Nexitel (Blue|Purple)\s*/, "");
+  return [...new Set([name, short])].filter(Boolean);
+}
 
-  // Every name a plan can be called, so a match can be tested for a more
-  // specific plan sitting at the same spot. Without this, the 3-month promos
-  // are unpostable: "BlueTalk Global" is a prefix of "BlueTalk Global 3-Month
-  // Promo", so the $12 base plan's rule claims the promo's $30 and reports it
-  // as wrong, even though the catalog holds both plans with both prices.
+/**
+ * True when a longer plan name begins at `index`. Without this the 3-month
+ * promos are unpostable: "BlueTalk Global" is a prefix of "BlueTalk Global
+ * 3-Month Promo", so the $12 base plan's rule claims the promo's $30 and
+ * reports it as wrong, even though the catalog holds both plans with both
+ * prices. Shared by the price and the allowance checks, which have the same
+ * problem.
+ */
+function makeMoreSpecificAt(text, prices) {
   const everyLabel = [];
-  for (const [name] of prices) {
-    const short = name.replace(/^Nexitel (Blue|Purple)\s*/, "");
-    for (const label of new Set([name, short])) if (label) everyLabel.push(label);
-  }
-  const moreSpecificAt = (label, index) =>
+  for (const [name] of prices) everyLabel.push(...labelsOf(name));
+  return (label, index) =>
     everyLabel.some(
       (other) =>
         other.length > label.length &&
         text.slice(index, index + other.length).toLowerCase() === other.toLowerCase(),
     );
+}
+
+function priceProblems(text, prices) {
+  const problems = [];
+  const moreSpecificAt = makeMoreSpecificAt(text, prices);
 
   for (const [name, price] of prices) {
-    const short = name.replace(/^Nexitel (Blue|Purple)\s*/, "");
-    for (const label of new Set([name, short])) {
-      if (!label) continue;
+    for (const label of labelsOf(name)) {
       const re = new RegExp(
         `${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^.$\\n]{0,80}\\$(\\d+(?:\\.\\d{2})?)`,
         "gi",
@@ -206,6 +220,52 @@ function priceProblems(text, prices) {
  * that price offers it. The price rule cannot catch this: the text names no
  * plan, so it has nothing to match against. Line-scoped, like the price checks.
  */
+/**
+ * An allowance claimed beside a plan NAME, checked against what that plan
+ * actually includes.
+ *
+ * dataClaimProblems() anchors on a price, so it is blind to any post that
+ * quotes none: "PurpleMax is the plan built around a 5GB allowance" went
+ * through the gate untouched, because there was no "$" for it to hang on.
+ * A figure next to a plan name is a direct product claim whether or not a
+ * price is nearby, so unlike the price-anchored check this one runs on
+ * articles too, not only promos.
+ *
+ * Scoped to the sentence the name sits in. The 500MB guide deliberately pairs
+ * a no-data plan with a figure across a sentence break to warn readers off -
+ * "compare BlueDom. Its talk-and-text benefits should not be mistaken for a
+ * 500MB allowance" - and that copy is right. Known gap: a denial inside one
+ * sentence ("BlueDom does not include 500MB") is still reported. That is the
+ * safe direction to fail, and it asks for a human rather than hiding a claim.
+ */
+function nameDataProblems(text, prices) {
+  const problems = new Set();
+  if (DATA_BY_NAME.size === 0) return [];
+  const moreSpecificAt = makeMoreSpecificAt(text, prices);
+
+  for (const [name] of prices) {
+    const allowed = DATA_BY_NAME.get(name);
+    if (!allowed) continue;
+    for (const label of labelsOf(name)) {
+      const re = new RegExp(
+        `${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^.\\n]{0,80}?(\\d+(?:\\.\\d+)?)\\s*(GB|MB)\\b`,
+        "gi",
+      );
+      let m;
+      while ((m = re.exec(text))) {
+        if (moreSpecificAt(label, m.index)) continue;
+        const claimed = Number(m[1]) + m[2].toUpperCase();
+        if (claimed === allowed) continue;
+        problems.add(
+          `claimed ${claimed} for ${name}, which includes ` +
+            (allowed === "none" ? "no data" : allowed),
+        );
+      }
+    }
+  }
+  return [...problems];
+}
+
 function dataClaimProblems(text) {
   const problems = [];
   if (DATA_BY_PRICE.size === 0) return problems;
@@ -250,6 +310,9 @@ export function validatePost(
     if (hit) problems.push(`${rule.name}: "${hit[0].trim()}" - ${rule.why}`);
   }
   problems.push(...priceProblems(text, prices));
+  // Unconditional: a figure beside a plan name claims that plan includes it,
+  // in an article as much as in a promo.
+  problems.push(...nameDataProblems(text, prices));
   // Promos only. An article legitimately discusses data sizes next to
   // prices ("how to choose between 500MB, 3GB and 10GB plans") without
   // claiming any of them is ours; a promo quoting a figure beside a price
