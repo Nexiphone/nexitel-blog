@@ -1,0 +1,60 @@
+# Push a corrected post from posts/*.mdx to the live blog_posts record.
+#
+# The .mdx files are the source of truth, but the mirror is only ever written
+# by the generator, so a post fixed in the repo stays wrong on the site until
+# it is re-upserted. Running scripts/resync-blog-db.mjs needs the service-role
+# key, which lives here and should not be copied to a laptop - hence a
+# workflow rather than a local command.
+#
+# Dry run is the default, here as in the script. Set apply=true to write.
+#
+# Deliberately one slug at a time. A blanket resync would push every local
+# .mdx over its live row, and several rows were corrected in the CMS while the
+# repo file kept the old text - a full run would reintroduce those errors.
+name: Resync one blog post
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'Post slug, e.g. how-to-give-business-contact-us-phone-number-2026'
+        required: true
+        type: string
+      apply:
+        description: 'Write to the database (otherwise dry run)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resync-blog-post
+  cancel-in-progress: false
+
+jobs:
+  resync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check the post against the live plan catalog first
+        run: node scripts/check-post.mjs "${{ inputs.slug }}"
+
+      - name: Resync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node scripts/resync-blog-db.mjs \
+            --slug "${{ inputs.slug }}" \
+            ${{ inputs.apply && '--apply' || '--dry-run' }} \
+            --verbose
