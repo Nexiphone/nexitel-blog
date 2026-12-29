@@ -133,6 +133,25 @@ const BANNED = [
  * plan's real price. Generic editorial figures ("plans under $20") are left
  * alone - only claims attached to a named product are checked.
  */
+/**
+ * Markdown link targets, removed: `[PurpleText plan](https://www.nexitel.us/plans)`
+ * becomes `PurpleText plan`.
+ *
+ * The price and allowance checks stop at a sentence boundary, and a URL is
+ * full of dots, so a link sitting between a plan name and its figure ended
+ * the scan before it reached the claim. That is not an edge case - it is how
+ * the generator writes every plan reference, so
+ * "[PurpleMax plan](https://www.nexitel.us/plans) at $15/month includes 10GB"
+ * passed the gate untouched. Five of the seven wrong allowances in the
+ * 500MB-vs-3GB-vs-10GB guide were hidden this way.
+ *
+ * The banned-phrase rules keep reading the original text, so nothing that
+ * matches on a URL changes behaviour.
+ */
+function flattenLinks(text) {
+  return text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+}
+
 /** Every name a plan can be called: its catalog name and its short form. */
 function labelsOf(name) {
   const short = name.replace(/^Nexitel (Blue|Purple)\s*/, "");
@@ -309,10 +328,13 @@ export function validatePost(
     const hit = text.match(rule.re);
     if (hit) problems.push(`${rule.name}: "${hit[0].trim()}" - ${rule.why}`);
   }
-  problems.push(...priceProblems(text, prices));
+  // Link targets removed first: a URL between a plan name and its figure ends
+  // the sentence scan before the claim is reached.
+  const scan = flattenLinks(text);
+  problems.push(...priceProblems(scan, prices));
   // Unconditional: a figure beside a plan name claims that plan includes it,
   // in an article as much as in a promo.
-  problems.push(...nameDataProblems(text, prices));
+  problems.push(...nameDataProblems(scan, prices));
   // Promos only. An article legitimately discusses data sizes next to
   // prices ("how to choose between 500MB, 3GB and 10GB plans") without
   // claiming any of them is ours; a promo quoting a figure beside a price

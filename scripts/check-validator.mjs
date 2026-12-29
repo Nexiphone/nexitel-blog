@@ -58,6 +58,25 @@ expect(
   false,
 );
 
+// --- claims hidden behind a markdown link --------------------------------
+// The generator writes every plan reference as a link, and a URL is full of
+// dots, so these ended the sentence scan before the claim was reached.
+expect(
+  "allowance behind a link",
+  "- [PurpleMax plan](https://www.nexitel.us/plans) at $15/month includes 10GB on T-Mobile's network",
+  true,
+);
+expect(
+  "price behind a link",
+  "- [PurpleStart plan](https://www.nexitel.us/plans) costs $6/month",
+  true,
+);
+expect(
+  "true claim behind a link still passes",
+  "- [PurpleMax plan](https://www.nexitel.us/plans) at $15/month includes 500MB on T-Mobile's network",
+  false,
+);
+
 // --- price claims ---------------------------------------------------------
 expect("wrong base price", "Nexitel Purple PurpleStart is $6/month.", true);
 expect("right base price", "Nexitel Purple PurpleStart is $5/month.", false);
