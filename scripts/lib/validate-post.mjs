@@ -18,13 +18,44 @@ export const DATA_BY_PRICE = new Map();
 /** plan name -> the data allowance that plan includes ("1GB", "500MB", "none"). */
 export const DATA_BY_NAME = new Map();
 
+/** plan name -> { talk, text }: "unlimited", a number, or null (not included). */
+export const TALK_TEXT_BY_NAME = new Map();
+
+/** plan name -> what it includes, in the catalog's own words, for the writer. */
+export const INCLUDES_BY_NAME = new Map();
+
+/**
+ * Every plan Nexitel has or is about to have. One that is named in a post but
+ * missing from the live catalog is hidden or withdrawn, so a reader could not
+ * buy it - and with no catalog entry nothing else here could check it.
+ */
+const ALL_PLANS = [
+  "PurpleStart", "PurpleText", "PurpleData", "PurpleTalk", "PurpleMax",
+  "BlueDom", "BlueTalk Global", "BlueConnect", "BluePremium", "BluePro",
+];
+
+/**
+ * Old prices that end on 2027-01-01 (owner, 2026-12-29). While the live
+ * catalog still shows one, the plan is treated as not for sale, so a post
+ * written just before the change does not go out with a price about to be wrong.
+ */
+const ENDING_PRICES = new Map([
+  ["Nexitel Purple PurpleData", 12],
+  ["Nexitel Purple PurpleData 3-Month Promo", 30],
+]);
+
 /** Live plan catalog, read from the Product markup on /plans. */
 export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
   const res = await fetch(`${origin}/plans`, {
     headers: { "user-agent": "nexitel-blog-validator" },
   });
   if (!res.ok) throw new Error(`could not read plan catalog: HTTP ${res.status}`);
-  const html = await res.text();
+  return loadCatalog(await res.text());
+}
+
+/** Parse /plans HTML into name -> price, and refill the allowance maps. */
+export function loadCatalog(html) {
+  for (const m of [DATA_BY_PRICE, DATA_BY_NAME, TALK_TEXT_BY_NAME, INCLUDES_BY_NAME]) m.clear();
   const block = html.match(
     /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/,
   );
@@ -33,6 +64,7 @@ export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
   const out = new Map();
   for (const entry of data.itemListElement ?? []) {
     const p = entry.item;
+    if (p?.name && ENDING_PRICES.get(p.name) === Number(p.offers?.price)) continue;
     if (p?.name && p?.offers?.price) out.set(p.name, Number(p.offers.price));
     // Record the data allowance too, so "$15 ... 5 GB" can be checked against
     // what a $15 plan actually includes. A promo claimed exactly that for a
@@ -47,10 +79,43 @@ export async function fetchPlanPrices(origin = "https://www.nexitel.us") {
       // Keyed by name as well, so an allowance claimed beside a plan name can
       // be checked in a post that quotes no price at all.
       DATA_BY_NAME.set(p.name, allowance);
+      const includes = (p.description ?? "").split(/no credit check\.\s*/i)[1] ?? "";
+      if (includes) {
+        INCLUDES_BY_NAME.set(p.name, includes.trim());
+        const tt = talkAndText(includes);
+        if (tt) TALK_TEXT_BY_NAME.set(p.name, tt);
+      }
     }
   }
   if (out.size === 0) throw new Error("plan catalog parsed but empty");
   return out;
+}
+
+/**
+ * Talk and text from a catalog line: "100 Talk + 100 Text", "Unlimited Talk +
+ * Text", "Unlimited US texts + 1GB data. Calling minutes not included."
+ * The last amount applies to every word up to the next one. Null when the line
+ * names neither, so a plan we cannot read is never checked against a guess.
+ */
+function talkAndText(includes) {
+  const out = { talk: null, text: null };
+  let found = false;
+  for (const sentence of includes.split(/\.\s+/)) {
+    if (/international|countr/i.test(sentence)) continue;
+    let amount;
+    for (const m of sentence.matchAll(
+      /(unlimited)|\d+(?:\.\d+)?\s*(?:GB|MB)\b|(\d+)|\b(talk|calls?|minutes?)\b|\b(texts?)\b/gi,
+    )) {
+      if (m[1]) amount = "unlimited";
+      else if (m[2]) amount = Number(m[2]);
+      else if (m[3] || m[4]) {
+        if (amount === undefined) continue;
+        out[m[3] ? "talk" : "text"] = amount;
+        found = true;
+      } else amount = undefined;
+    }
+  }
+  return found ? out : null;
 }
 
 const BANNED = [
@@ -158,6 +223,21 @@ function makeMoreSpecificAt(text, prices) {
     );
 }
 
+/**
+ * True when the figure at the end of `match` belongs to another plan: one named
+ * between this plan and the figure, or right after it ("from the $8 PurpleData
+ * to the $35 BluePro"). That plan's own check covers the first form.
+ */
+function belongsToAnotherPlan(text, match, label) {
+  const between = match[0].slice(label.length);
+  const after = text.slice(match.index + match[0].length).slice(0, 40);
+  const names = ALL_PLANS.join("|");
+  return (
+    new RegExp(names, "i").test(between) ||
+    new RegExp(`^\\s*(?:Nexitel (?:Blue|Purple)\\s+)?(?:${names})`, "i").test(after)
+  );
+}
+
 function priceProblems(text, prices) {
   const problems = [];
   const moreSpecificAt = makeMoreSpecificAt(text, prices);
@@ -173,6 +253,7 @@ function priceProblems(text, prices) {
         const claimed = Number(m[1]);
         // The text names a longer plan here; that plan's own rule checks it.
         if (moreSpecificAt(label, m.index)) continue;
+        if (belongsToAnotherPlan(text, m, label)) continue;
         if (claimed !== price) {
           problems.push(
             `priced "${label}" at $${claimed}; the catalog says $${price}`,
@@ -254,6 +335,7 @@ function nameDataProblems(text, prices) {
       let m;
       while ((m = re.exec(text))) {
         if (moreSpecificAt(label, m.index)) continue;
+        if (belongsToAnotherPlan(text, m, label)) continue;
         const claimed = Number(m[1]) + m[2].toUpperCase();
         if (claimed === allowed) continue;
         problems.add(
@@ -264,6 +346,71 @@ function nameDataProblems(text, prices) {
     }
   }
   return [...problems];
+}
+
+/**
+ * Minutes and texts claimed beside a plan name. Live posts gave PurpleStart
+ * "250 minutes, 500 texts" and PurpleData "unlimited talk" with nothing to stop
+ * them, because only prices and gigabytes were ever checked. A claim runs from
+ * the plan's name to the end of the sentence, or to the next plan named.
+ */
+function talkTextProblems(text, prices) {
+  const problems = new Set();
+  const moreSpecificAt = makeMoreSpecificAt(text, prices);
+  const nextPlan = new RegExp(ALL_PLANS.join("|"), "i");
+  const say = (v, unit) => (v === null ? `no ${unit}` : `${v} ${unit}`);
+
+  for (const [name] of prices) {
+    const real = TALK_TEXT_BY_NAME.get(name);
+    if (!real) continue;
+    // The short form is inside the full name, so it finds both.
+    const label = labelsOf(name).at(-1);
+    const re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    let m;
+    while ((m = re.exec(text))) {
+      if (moreSpecificAt(label, m.index)) continue;
+      // A dot inside a URL or a price does not end the sentence.
+      let claim = text.slice(m.index + m[0].length).split(/\n|\.(?=\s|$)/)[0].slice(0, 160);
+      claim = claim.split(nextPlan)[0];
+      const check = (kind, unit, claimed) => {
+        if (claimed !== real[kind]) {
+          problems.add(`claimed ${claimed} ${unit} for ${name}, which includes ${say(real[kind], unit)}`);
+        }
+      };
+      const mins = /\b(\d[\d,]*)\s+(?:(?:talk|calling|voice|US)\s+)*(?:minutes?|talk)\b/i.exec(claim);
+      if (mins) check("talk", "minutes", Number(mins[1].replace(/,/g, "")));
+      const texts = /\b(\d[\d,]*)\s+(?:(?:US|SMS)\s+)*texts?\b/i.exec(claim);
+      if (texts) check("text", "texts", Number(texts[1].replace(/,/g, "")));
+      // "unlimited talk and text", "unlimited talk/text", "unlimited text"
+      const list = /(?<!\bnot )\bunlimited\s+((?:(?:US|domestic|and|talk|text|calls?|calling|minutes|texts|texting|messaging)\b[\s,/&+]*)+)/i.exec(claim);
+      if (list) {
+        if (/talk|call|minutes/i.test(list[1])) check("talk", "minutes", "unlimited");
+        if (/text|messaging/i.test(list[1])) check("text", "texts", "unlimited");
+      }
+    }
+  }
+  return [...problems];
+}
+
+/** Plans named in the text that nobody can buy right now. */
+function unavailablePlanProblems(text, prices) {
+  const onSale = [...prices.keys()].join("\n");
+  return ALL_PLANS.filter((p) => new RegExp(`\\b${p}\\b`, "i").test(text) && !onSale.includes(p)).map(
+    (p) => `named ${p}, which is not on sale on nexitel.us right now`,
+  );
+}
+
+/** PurpleTalk is for personal use only; the plan's own terms say so. */
+function personalUseProblems(text) {
+  const hit = text
+    .split(/\n|\.(?=\s|$)/)
+    .find(
+      (s) =>
+        /\bPurpleTalk\b/i.test(s) &&
+        /\b(business|team|office|employees?|staff|sales reps?|call cent(?:er|re)|commercial|bulk|automated)\b/i.test(s) &&
+        !/\b(not|never|no)\b|n't\b/i.test(s),
+    );
+  return hit ? [`offered PurpleTalk for business use: "${hit.trim().slice(0, 100)}"`] : [];
 }
 
 function dataClaimProblems(text) {
@@ -313,6 +460,9 @@ export function validatePost(
   // Unconditional: a figure beside a plan name claims that plan includes it,
   // in an article as much as in a promo.
   problems.push(...nameDataProblems(text, prices));
+  problems.push(...talkTextProblems(text, prices));
+  problems.push(...unavailablePlanProblems(text, prices));
+  problems.push(...personalUseProblems(text));
   // Promos only. An article legitimately discusses data sizes next to
   // prices ("how to choose between 500MB, 3GB and 10GB plans") without
   // claiming any of them is ours; a promo quoting a figure beside a price

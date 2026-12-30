@@ -14,7 +14,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { fetchPlanPrices, validatePost } from "./lib/validate-post.mjs";
+import { fetchPlanPrices, validatePost, INCLUDES_BY_NAME } from "./lib/validate-post.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { publishPostToDb } from "./lib/publish-db.mjs";
@@ -306,7 +306,7 @@ PICK THE TOPIC FROM ONE OF THESE CLUSTERS. These are the only areas with demonst
 - SWITCHING TO PREPAID: leaving a contract, what to check before switching, getting a second US line (Nexitel gives a NEW number - never write about porting a number in)
 - INTERNATIONAL: Wi-Fi calling overseas to reach US numbers, international calling included in Blue plans (no Nexitel plan includes roaming - never say it does)
 - ESIM: activation, eSIM vs physical SIM, dual SIM, provisioning devices
-- DATA: how much data a phone really uses, choosing between the 500MB-10GB plans (there are no data-only or IoT plans)
+- DATA: how much data a phone really uses, choosing between Nexitel's 500MB, 1GB, 5GB and 10GB plans (there are no data-only or IoT plans)
 - BUSINESS LINES: a company putting its team on US numbers, using a US number from overseas over Wi-Fi, a real carrier line vs a virtual number. Write for the business that USES the lines, never for one reselling them.
 
 HARD RULES:
@@ -403,14 +403,19 @@ async function generatePost(topic, locale, planPrices) {
   // "$6/mo" for a $5 plan, and "$2" plans that do not exist. Validation caught
   // those, but a writer with the real numbers does not produce them.
   const priceFacts = [...planPrices.entries()]
-    .map(([name, price]) => `  - ${name}: $${price}/month`)
+    .map(([name, price]) => {
+      // A 3-month promo is paid once for the whole term, never "/month".
+      const per = /3-Month Promo/i.test(name) ? " paid once for 90 days" : " for 30 days";
+      const includes = INCLUDES_BY_NAME.get(name);
+      return `  - ${name}: $${price}${per}${includes ? `. Includes: ${includes}` : ""}`;
+    })
     .join("\n");
 
   // Hard limits restated at the point of writing. The topic brief's rules were
   // not reaching this prompt: it still carried a TARGET COUNTRY instruction
   // telling the writer to reference visa situations and immigration paths -
   // the persona pattern the topic brief bans. That instruction is gone.
-  const factsBlock = `VERIFIED PLAN PRICES - these are the ONLY prices you may state:
+  const factsBlock = `VERIFIED PLANS - the ONLY plans, prices and allowances you may state:
 ${priceFacts}
 
 PRICE RULES:
@@ -418,6 +423,11 @@ PRICE RULES:
 - When you name a plan, use that plan's exact price from the list. Do not attach one plan's price to another.
 - "Plans from $X" must use the cheapest price in the relevant family.
 - If you are unsure of a number, describe it in words instead of giving a figure.
+
+ALLOWANCE RULES:
+- State minutes, texts and data exactly as listed after "Includes". Anything not listed there is not included.
+- Never name a plan that is not in the list above; it is not on sale.
+- If PurpleTalk is listed, it is for personal use only. Never suggest it for a business, a team, or commercial, automated or bulk use.
 
 NEXITALK HAS NOT LAUNCHED. Do not mention NexiTalk or Nexi Volt at all.
 
