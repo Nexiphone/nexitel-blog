@@ -23,9 +23,9 @@ const M = (d, features) => `$${d}/month prepaid plan. No contract, no credit che
 const CATALOG = {
   "Nexitel Purple PurpleStart": [5, M(5, "100 Talk + 100 Text.")],
   "Nexitel Purple PurpleStart 3-Month Promo": [12, "3-month prepaid promo: $12.00 paid once for 3 × 30 days ($4.00 per 30 days). No recurring billing, no credit check. 100 Talk + 100 Text. 3 × 30 days — Paid once."],
-  "Nexitel Purple PurpleText": [9, M(9, "300 Talk + Unlimited Text.")],
-  "Nexitel Purple PurpleData": [8, M(8, "Unlimited US texts + 1GB data. Calling minutes not included..")],
-  "Nexitel Purple PurpleTalk": [12, M(12, "Unlimited US calls and texts for personal use. No data. Commercial, automated or bulk use not allowed..")],
+  "Nexitel Purple PurpleText Plus": [9, M(9, "300 Talk + Unlimited Text.")],
+  "Nexitel Purple PurpleText Only": [8, M(8, "Unlimited US texts + 1GB data. Calling minutes not included..")],
+  "Nexitel Purple PurpleTalk + Text": [12, M(12, "Unlimited US calls and texts for personal use. No data. Commercial, automated or bulk use not allowed..")],
   "Nexitel Purple PurpleMax": [15, M(15, "Unlimited Talk + Text — 500MB.")],
   "Nexitel Blue BlueDom": [10, M(10, "Unlimited Talk + Text.")],
   "Nexitel Blue BlueTalk Global": [12, M(12, "Unlimited Talk + Text. International calling — 100+ countries.")],
@@ -57,14 +57,14 @@ function expect(label, body, shouldBlock) {
 // Each of these names a plan and a figure with no price anywhere, which is
 // exactly the shape the price-anchored check cannot see.
 expect("PurpleMax at 5GB", "PurpleMax is the plan built around a 5GB allowance.", true);
-expect("PurpleData at 5GB", "With PurpleData you get 5GB to use.", true);
+expect("PurpleText Only at 5GB", "With PurpleText Only you get 5GB to use.", true);
 expect("BlueDom given data", "BlueDom includes 500MB of data each month.", true);
 expect("PurpleStart given data", "PurpleStart gives you 500MB.", true);
 expect("full catalog name", "Nexitel Purple PurpleMax comes with 1GB.", true);
 expect("promo given data", "The BlueTalk Global 3-Month Promo includes 2GB.", true);
 
 expect("PurpleMax at 500MB", "PurpleMax is the plan built around a 500MB allowance.", false);
-expect("PurpleData at 1GB", "PurpleData includes 1GB of data.", false);
+expect("PurpleText Only at 1GB", "PurpleText Only includes 1GB of data.", false);
 expect("BlueConnect at 1GB", "BlueConnect includes 1GB of data.", false);
 expect("BluePremium at 5GB", "BluePremium includes 5GB of data.", false);
 expect("BluePro at 10GB", "BluePro includes 10GB of data.", false);
@@ -89,43 +89,55 @@ expect("right base price", "Nexitel Purple PurpleStart is $5/month.", false);
 // plan's own price must not be reported against the shorter plan.
 expect("promo price, longer name wins", "The BlueTalk Global 3-Month Promo is $30.", false);
 
-expect("PurpleData old price", "PurpleData is $12/month.", true);
-expect("PurpleData new price", "PurpleData is $8/month.", false);
-expect("price of the plan named after it", "Any data plan, from the $8 PurpleData plan to the $35 BluePro plan.", false);
-expect("second plan's wrong price", "Pick PurpleStart or PurpleData at $12/month.", true);
-expect("second plan's data", "BlueTalk Global has no data but PurpleData includes 1GB.", false);
-expect("PurpleTalk wrong price", "PurpleTalk costs $10/month.", true);
-expect("PurpleTalk price", "PurpleTalk costs $12/month.", false);
+expect("PurpleText Only old price", "PurpleText Only is $12/month.", true);
+expect("PurpleText Only new price", "PurpleText Only is $8/month.", false);
+expect("price of the plan named after it", "Any data plan, from the $8 PurpleText Only plan to the $35 BluePro plan.", false);
+expect("second plan's wrong price", "Pick PurpleStart or PurpleText Only at $12/month.", true);
+expect("second plan's data", "BlueTalk Global has no data but PurpleText Only includes 1GB.", false);
+expect("PurpleTalk + Text wrong price", "PurpleTalk + Text costs $10/month.", true);
+expect("PurpleTalk + Text price", "PurpleTalk + Text costs $12/month.", false);
 
 // --- minutes and texts ----------------------------------------------------
 // The first four are sentences that were live on the blog.
 expect("PurpleStart 250 minutes", "- **PurpleStart** — $5/month: 250 minutes, 500 texts, no data", true);
 expect("PurpleStart unlimited", "PurpleStart costs $5/month with unlimited talk and text.", true);
-expect("PurpleText 500 minutes", "- **PurpleText** — $9/month: Unlimited text, 500 minutes, no data", true);
-expect("PurpleData with calling", "- **PurpleData** — $8/month: Unlimited talk/text, 1GB data", true);
-expect("PurpleData with minutes", "PurpleData gives you 1GB and 200 minutes.", true);
+expect("PurpleText Plus 500 minutes", "- **PurpleText Plus** — $9/month: Unlimited text, 500 minutes, no data", true);
+expect("PurpleText Only with calling", "- **PurpleText Only** — $8/month: Unlimited talk/text, 1GB data", true);
+expect("PurpleText Only with minutes", "PurpleText Only gives you 1GB and 200 minutes.", true);
 expect("PurpleStart right", "PurpleStart is $5/month with 100 minutes and 100 texts.", false);
-expect("PurpleText right", "PurpleText is $9/month with 300 minutes and unlimited texts.", false);
-expect("PurpleData right", "PurpleData is $8/month: unlimited text and 1GB data, no calling minutes.", false);
-expect("PurpleTalk right", "PurpleTalk is $12/month with unlimited talk and text and no data.", false);
-expect("PurpleTalk given data", "PurpleTalk includes 1GB of data.", true);
+expect("PurpleText Plus right", "PurpleText Plus is $9/month with 300 minutes and unlimited texts.", false);
+expect("PurpleText Only right", "PurpleText Only is $8/month: unlimited text and 1GB data, no calling minutes.", false);
+expect("PurpleTalk + Text right", "PurpleTalk + Text is $12/month with unlimited talk and text and no data.", false);
+expect("PurpleTalk + Text given data", "PurpleTalk + Text includes 1GB of data.", true);
 expect("next plan's allowance", "PurpleStart is the cheapest, while BlueDom has unlimited talk and text.", false);
 expect("3-month promo right", "The PurpleStart 3-Month Promo is $12 and includes 100 minutes.", false);
 
-// --- PurpleTalk is personal use only --------------------------------------
-expect("PurpleTalk for a team", "PurpleTalk suits a small sales team.", true);
-expect("PurpleTalk terms", "PurpleTalk is for personal use and is not for business or bulk calling.", false);
+// --- PurpleTalk + Text is personal use only --------------------------------------
+expect("PurpleTalk + Text for a team", "PurpleTalk + Text suits a small sales team.", true);
+expect("PurpleTalk + Text terms", "PurpleTalk + Text is for personal use and is not for business or bulk calling.", false);
 
 // --- a plan that is not on sale -------------------------------------------
-const { "Nexitel Purple PurpleData": _d, "Nexitel Purple PurpleTalk": _t, ...hidden } = CATALOG;
+const { "Nexitel Purple PurpleText Only": _d, "Nexitel Purple PurpleTalk + Text": _t, ...hidden } = CATALOG;
 prices = loadCatalog(page(hidden));
-expect("hidden PurpleData", "PurpleData is a good choice for texting.", true);
-expect("hidden PurpleTalk", "Pick PurpleTalk for calls.", true);
+expect("hidden PurpleText Only", "PurpleText Only is a good choice for texting.", true);
+expect("hidden PurpleTalk + Text", "Pick PurpleTalk + Text for calls.", true);
 expect("visible plan", "PurpleMax is a good choice.", false);
 // The day before the change the catalog still says $12: neither price may ship.
 prices = loadCatalog(page({ ...hidden, "Nexitel Purple PurpleData": [12, M(12, "Unlimited Text — 1GB Data.")] }));
 expect("ending price", "PurpleData is $12/month.", true);
 expect("price not live yet", "PurpleData is $8/month.", true);
+prices = loadCatalog(page(CATALOG));
+
+// --- old plan names after the rename --------------------------------------
+expect("old name PurpleText", "PurpleText is $9/month.", true);
+expect("old name PurpleData", "PurpleData is a good choice for texting.", true);
+expect("PurpleText Only at the Plus price", "PurpleText Only is $9/month.", true);
+expect("both new names", "PurpleText Only is $8/month and PurpleText Plus is $9/month.", false);
+expect("new names in Chinese", "**PurpleText Only** - $8/月:无限短信和1GB流量", false);
+// Until the rename is run the live catalog has the old names: those must pass.
+prices = loadCatalog(page({ "Nexitel Purple PurpleText": CATALOG["Nexitel Purple PurpleText Plus"] }));
+expect("old name before the rename", "PurpleText is $9/month with 300 minutes.", false);
+expect("new name before the rename", "PurpleText Plus is $9/month.", true);
 prices = loadCatalog(page(CATALOG));
 
 // --- banned topics --------------------------------------------------------
