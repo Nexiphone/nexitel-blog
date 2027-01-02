@@ -30,9 +30,18 @@ export const INCLUDES_BY_NAME = new Map();
  * buy it - and with no catalog entry nothing else here could check it.
  */
 const ALL_PLANS = [
-  "PurpleStart", "PurpleText", "PurpleData", "PurpleTalk", "PurpleMax",
+  "PurpleStart", "PurpleText Only", "PurpleText Plus", "PurpleTalk + Text", "PurpleMax",
   "BlueDom", "BlueTalk Global", "BlueConnect", "BluePremium", "BluePro",
+  // Names used until the rename of 2027-01 (owner). Once the catalog has the
+  // new ones, a post that still uses an old name is stopped.
+  "PurpleText", "PurpleData", "PurpleTalk",
 ];
+
+/** Any plan name, as a regex source. Longest first: "PurpleText Plus" is not "PurpleText". */
+const ANY_PLAN = [...ALL_PLANS]
+  .sort((a, b) => b.length - a.length)
+  .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|");
 
 /**
  * Old prices that end on 2027-01-01 (owner, 2026-12-29). While the live
@@ -231,10 +240,9 @@ function makeMoreSpecificAt(text, prices) {
 function belongsToAnotherPlan(text, match, label) {
   const between = match[0].slice(label.length);
   const after = text.slice(match.index + match[0].length).slice(0, 40);
-  const names = ALL_PLANS.join("|");
   return (
-    new RegExp(names, "i").test(between) ||
-    new RegExp(`^\\s*(?:Nexitel (?:Blue|Purple)\\s+)?(?:${names})`, "i").test(after)
+    new RegExp(ANY_PLAN, "i").test(between) ||
+    new RegExp(`^\\s*(?:Nexitel (?:Blue|Purple)\\s+)?(?:${ANY_PLAN})`, "i").test(after)
   );
 }
 
@@ -357,7 +365,7 @@ function nameDataProblems(text, prices) {
 function talkTextProblems(text, prices) {
   const problems = new Set();
   const moreSpecificAt = makeMoreSpecificAt(text, prices);
-  const nextPlan = new RegExp(ALL_PLANS.join("|"), "i");
+  const nextPlan = new RegExp(ANY_PLAN, "i");
   const say = (v, unit) => (v === null ? `no ${unit}` : `${v} ${unit}`);
 
   for (const [name] of prices) {
@@ -394,13 +402,16 @@ function talkTextProblems(text, prices) {
 
 /** Plans named in the text that nobody can buy right now. */
 function unavailablePlanProblems(text, prices) {
-  const onSale = [...prices.keys()].join("\n");
-  return ALL_PLANS.filter((p) => new RegExp(`\\b${p}\\b`, "i").test(text) && !onSale.includes(p)).map(
+  const plansIn = (s) =>
+    new Set([...s.matchAll(new RegExp(`\\b(?:${ANY_PLAN})\\b`, "gi"))].map((m) => m[0].toLowerCase()));
+  const onSale = plansIn([...prices.keys()].join("\n"));
+  const named = plansIn(text);
+  return ALL_PLANS.filter((p) => named.has(p.toLowerCase()) && !onSale.has(p.toLowerCase())).map(
     (p) => `named ${p}, which is not on sale on nexitel.us right now`,
   );
 }
 
-/** PurpleTalk is for personal use only; the plan's own terms say so. */
+/** PurpleTalk + Text is for personal use only; the plan's own terms say so. */
 function personalUseProblems(text) {
   const hit = text
     .split(/\n|\.(?=\s|$)/)

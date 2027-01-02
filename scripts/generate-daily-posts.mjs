@@ -427,7 +427,8 @@ PRICE RULES:
 ALLOWANCE RULES:
 - State minutes, texts and data exactly as listed after "Includes". Anything not listed there is not included.
 - Never name a plan that is not in the list above; it is not on sale.
-- If PurpleTalk is listed, it is for personal use only. Never suggest it for a business, a team, or commercial, automated or bulk use.
+- Write each plan name exactly as listed, in every language. Never shorten or translate it: "PurpleText Only" and "PurpleText Plus" are two different plans.
+- If PurpleTalk + Text is listed, it is for personal use only. Never suggest it for a business, a team, or commercial, automated or bulk use.
 
 NEXITALK HAS NOT LAUNCHED. Do not mention NexiTalk or Nexi Volt at all.
 
